@@ -1,0 +1,32 @@
+{
+  "UpstreamScript": "C:\\Program Files\\HyperV-Backup-Cloud\\Hyper-V-Backup.ps1",
+  "BackupTo": "D:\\HyperV-Backups",
+  "WorkDir": "D:\\HyperV-Backup-Work",
+  "LogDir": "D:\\HyperV-Backup-Logs",
+  "KeepDays": 14,
+  "Selection": {
+    "Mode": "Running",
+    "Prefix": "",
+    "VmNames": []
+  },
+  "Backup": {
+    "CaptureState": "",
+    "NoPerms": false,
+    "LowDisk": false,
+    "OptimiseVHD": false
+  },
+  "Encryption": {
+    "SevenZipPath": "C:\\Program Files\\7-Zip\\7z.exe",
+    "PasswordDpapi": "GENERATED_BY_THE_GUI",
+    "CompressionLevel": 7,
+    "SplitVolumeGB": 0
+  },
+  "Rclone": {
+    "ExePath": "C:\\Program Files\\rclone\\rclone.exe",
+    "ConfigPath": "",
+    "Destination": "onedrive:HyperV-Backups/HOSTNAME",
+    "Transfers": 2,
+    "Checkers": 4
+  },
+  "DeleteLocalAfterUpload": false
+}
