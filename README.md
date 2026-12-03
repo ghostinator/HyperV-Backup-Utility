@@ -71,7 +71,15 @@ The cloud workflow stays in separate companion files. The initializer makes one 
    .\HyperV-Backup-Cloud-GUI.ps1
    ```
 
-5. Configure paths, VM selection, archive password, and the rclone destination. Use **Validate** before the first backup.
+5. Configure paths, VM selection, archive password, and the rclone destination. The persistent command bar at the bottom of the window is visible from every tab. Select **Validate** first, then select the green **Start Backup** button to save the current configuration and start the full backup workflow.
+
+### GUI layout and display scaling
+
+- **Start Backup**, **Validate**, **Save Config**, **Cancel Backup**, and **Open Log Folder** are in a persistent bottom command bar rather than inside a tab.
+- The command bar wraps instead of clipping when horizontal space is limited.
+- Configuration tabs become scrollable when the window or effective DPI-scaled workspace is smaller than their contents.
+- If the DPI-scaled preferred window does not fit the active monitor, the GUI starts maximized inside the monitor's working area so the command bar remains above the Windows taskbar.
+- Pressing **Enter** activates **Start Backup** unless another control consumes the key.
 
 ## Recommended initial settings
 

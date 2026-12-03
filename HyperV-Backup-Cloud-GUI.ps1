@@ -91,24 +91,68 @@ function Select-FolderInto {
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Hyper-V Backup Cloud'
 $form.StartPosition = 'CenterScreen'
-$form.Size = New-Object Drawing.Size(1000, 820)
-$form.MinimumSize = New-Object Drawing.Size(1000, 820)
 $form.Font = New-Object Drawing.Font('Segoe UI', 9)
+$form.AutoScaleMode = [Windows.Forms.AutoScaleMode]::Dpi
+$form.Size = New-Object Drawing.Size(1100, 800)
+$form.MinimumSize = New-Object Drawing.Size(600, 360)
+$form.MaximizeBox = $true
+
+# Use a two-row layout so the workflow buttons are outside the tab pages and
+# always remain visible. The previous release put them at a fixed Y coordinate
+# inside Run and Log, which placed them below the screen at common resolutions
+# and DPI settings.
+$rootLayout = New-Object Windows.Forms.TableLayoutPanel
+$rootLayout.Dock = 'Fill'
+$rootLayout.Margin = New-Object Windows.Forms.Padding(0)
+$rootLayout.Padding = New-Object Windows.Forms.Padding(0)
+$rootLayout.ColumnCount = 1
+$rootLayout.RowCount = 2
+$rootColumn = New-Object Windows.Forms.ColumnStyle
+$rootColumn.SizeType = [Windows.Forms.SizeType]::Percent
+$rootColumn.Width = 100
+[void]$rootLayout.ColumnStyles.Add($rootColumn)
+$contentRow = New-Object Windows.Forms.RowStyle
+$contentRow.SizeType = [Windows.Forms.SizeType]::Percent
+$contentRow.Height = 100
+[void]$rootLayout.RowStyles.Add($contentRow)
+$commandRow = New-Object Windows.Forms.RowStyle
+$commandRow.SizeType = [Windows.Forms.SizeType]::AutoSize
+[void]$rootLayout.RowStyles.Add($commandRow)
+$form.Controls.Add($rootLayout)
 
 $tabs = New-Object Windows.Forms.TabControl
 $tabs.Dock = 'Fill'
-$form.Controls.Add($tabs)
+$tabs.Margin = New-Object Windows.Forms.Padding(6, 6, 6, 0)
+$rootLayout.Controls.Add($tabs, 0, 0)
+
+$commandPanel = New-Object Windows.Forms.FlowLayoutPanel
+$commandPanel.Name = 'PrimaryWorkflowButtons'
+$commandPanel.Dock = 'Fill'
+$commandPanel.AutoSize = $true
+$commandPanel.AutoSizeMode = [Windows.Forms.AutoSizeMode]::GrowAndShrink
+$commandPanel.AutoScroll = $true
+$commandPanel.WrapContents = $true
+$commandPanel.FlowDirection = [Windows.Forms.FlowDirection]::LeftToRight
+$commandPanel.Padding = New-Object Windows.Forms.Padding(8, 7, 8, 7)
+$commandPanel.Margin = New-Object Windows.Forms.Padding(0)
+$commandPanel.BackColor = [Drawing.SystemColors]::Control
+$rootLayout.Controls.Add($commandPanel, 0, 1)
 
 $backupTab = New-Object Windows.Forms.TabPage
 $backupTab.Text = 'Backup'
+$backupTab.AutoScroll = $true
+$backupTab.AutoScrollMinSize = New-Object Drawing.Size(980, 650)
 $tabs.TabPages.Add($backupTab)
 
 $cloudTab = New-Object Windows.Forms.TabPage
 $cloudTab.Text = 'Encryption and OneDrive'
+$cloudTab.AutoScroll = $true
+$cloudTab.AutoScrollMinSize = New-Object Drawing.Size(980, 560)
 $tabs.TabPages.Add($cloudTab)
 
 $runTab = New-Object Windows.Forms.TabPage
 $runTab.Text = 'Run and Log'
+$runTab.Padding = New-Object Windows.Forms.Padding(10)
 $tabs.TabPages.Add($runTab)
 
 # Backup tab
@@ -293,21 +337,51 @@ $cloudTab.Controls.Add($securityNote)
 
 # Run tab
 $logBox = New-Object Windows.Forms.RichTextBox
-$logBox.Location = New-Object Drawing.Point(20, 20)
-$logBox.Size = New-Object Drawing.Size(930, 610)
-$logBox.Anchor = 'Top,Bottom,Left,Right'
+$logBox.Dock = 'Fill'
+$logBox.Margin = New-Object Windows.Forms.Padding(10)
 $logBox.ReadOnly = $true
 $logBox.Font = New-Object Drawing.Font('Consolas', 9)
 $logBox.BackColor = [Drawing.Color]::FromArgb(25, 25, 25)
 $logBox.ForeColor = [Drawing.Color]::Gainsboro
 $runTab.Controls.Add($logBox)
 
-$saveButton = New-Button $runTab 'Save config' 20 650 120
-$testButton = New-Button $runTab 'Validate' 150 650 120
-$runButton = New-Button $runTab 'Run backup' 280 650 120
-$cancelButton = New-Button $runTab 'Cancel' 410 650 120
+# Persistent primary workflow buttons. FlowLayoutPanel owns their positions,
+# allowing wrapping instead of clipping under display scaling.
+$runButton = New-Button $commandPanel 'Start Backup' 0 0 150
+$runButton.Name = 'StartBackupButton'
+$runButton.Height = 36
+$runButton.Font = New-Object Drawing.Font($form.Font, [Drawing.FontStyle]::Bold)
+$runButton.BackColor = [Drawing.Color]::FromArgb(0, 120, 70)
+$runButton.ForeColor = [Drawing.Color]::White
+$runButton.UseVisualStyleBackColor = $false
+$runButton.Margin = New-Object Windows.Forms.Padding(4)
+
+$testButton = New-Button $commandPanel 'Validate' 0 0 120
+$testButton.Name = 'ValidateButton'
+$testButton.Height = 36
+$testButton.Margin = New-Object Windows.Forms.Padding(4)
+
+$saveButton = New-Button $commandPanel 'Save Config' 0 0 120
+$saveButton.Name = 'SaveConfigButton'
+$saveButton.Height = 36
+$saveButton.Margin = New-Object Windows.Forms.Padding(4)
+
+$cancelButton = New-Button $commandPanel 'Cancel Backup' 0 0 130
+$cancelButton.Name = 'CancelBackupButton'
+$cancelButton.Height = 36
+$cancelButton.Margin = New-Object Windows.Forms.Padding(4)
 $cancelButton.Enabled = $false
-$openLogButton = New-Button $runTab 'Open log folder' 540 650 140
+
+$openLogButton = New-Button $commandPanel 'Open Log Folder' 0 0 140
+$openLogButton.Name = 'OpenLogFolderButton'
+$openLogButton.Height = 36
+$openLogButton.Margin = New-Object Windows.Forms.Padding(4)
+
+$buttonToolTip = New-Object Windows.Forms.ToolTip
+$buttonToolTip.SetToolTip($runButton, 'Save the configuration and start the complete Hyper-V backup, encryption, upload, and verification workflow.')
+$buttonToolTip.SetToolTip($testButton, 'Save and validate the configuration and dependencies without starting a backup.')
+$buttonToolTip.SetToolTip($cancelButton, 'Stop the running backup process and its child processes.')
+$form.AcceptButton = $runButton
 
 function Append-Log {
     param([string]$Text)
@@ -527,6 +601,19 @@ $form.Add_FormClosing({
         $choice = [Windows.Forms.MessageBox]::Show('A backup is still running. Cancel it and close?', 'Hyper-V Backup Cloud', 'YesNo', 'Warning')
         if ($choice -ne [Windows.Forms.DialogResult]::Yes) { $eventArgs.Cancel = $true }
         else { Start-Process -FilePath 'taskkill.exe' -ArgumentList "/PID $($script:CurrentProcess.Id) /T /F" -WindowStyle Hidden -Wait }
+    }
+})
+
+# Clamp the autoscaled form to the active monitor after DPI scaling has been
+# applied. On smaller displays the tab pages scroll, while the command row stays
+# visible. If the preferred size cannot fit, start maximized within the working
+# area rather than allowing the bottom controls to fall below the taskbar.
+$form.Add_Shown({
+    $workingArea = [Windows.Forms.Screen]::FromControl($form).WorkingArea
+    $availableWidth = [Math]::Max(640, $workingArea.Width - 20)
+    $availableHeight = [Math]::Max(480, $workingArea.Height - 20)
+    if ($form.Width -gt $availableWidth -or $form.Height -gt $availableHeight) {
+        $form.WindowState = [Windows.Forms.FormWindowState]::Maximized
     }
 })
 
