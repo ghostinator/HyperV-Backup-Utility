@@ -20,6 +20,7 @@ The cloud workflow stays in separate companion files. The initializer makes one 
 | `Initialize-HyperVBackupCloud.ps1` | Downloads a pinned upstream script and optionally installs dependencies |
 | `config.example.json` | Configuration schema example; do not use it for a real password |
 | `Launch-GUI.cmd` | Convenience launcher |
+| `CHANGELOG.md` / `VERSION.txt` | Package release history and version |
 
 `config.json` and the downloaded upstream script are intentionally ignored by Git.
 
@@ -48,7 +49,9 @@ The cloud workflow stays in separate companion files. The initializer makes one 
    .\Initialize-HyperVBackupCloud.ps1 -InstallDependencies
    ```
 
-   Omit `-InstallDependencies` if 7-Zip and rclone are already installed. The initializer downloads the upstream script from a pinned commit and applies one required security patch: it replaces the upstream configuration log entry that would otherwise print the complete `-SzOptions` string (including the archive password) with a redacted entry. Use `-Force` to replace a previously downloaded copy.
+   Omit `-InstallDependencies` if 7-Zip and rclone are already installed. Dependency installation explicitly uses `winget --source winget`; it does not query `msstore`, so a broken Microsoft Store source cannot abort these community-repository installations. Existing executable installations are detected and skipped. If winget returns an error but the executable is present, initialization reports a warning and continues. Otherwise it reports both the signed and hexadecimal exit codes plus a manual-install fallback.
+
+   The initializer downloads the upstream script from a pinned commit and applies one required security patch: it replaces the upstream configuration log entry that would otherwise print the complete `-SzOptions` string (including the archive password) with a redacted entry. Use `-Force` to replace a previously downloaded copy.
 
 3. Configure rclone interactively:
 
@@ -62,7 +65,7 @@ The cloud workflow stays in separate companion files. The initializer makes one 
    & 'C:\Program Files\rclone\rclone.exe' lsd 'onedrive:'
    ```
 
-4. Run `Launch-GUI.cmd` or:
+4. Double-click `Launch-GUI.cmd`, or run it from Command Prompt. The launcher checks that the package is complete, requests elevation itself, starts Windows PowerShell in STA mode, and preserves the console when startup fails so the error and exit code remain visible. You can also launch the script directly:
 
    ```powershell
    .\HyperV-Backup-Cloud-GUI.ps1
@@ -183,6 +186,8 @@ The initializer pins an upstream commit to avoid silent behavior changes. To ado
 - **Password cannot be decrypted:** the config was created by another account or copied from another host. Re-enter and save the password in the GUI.
 - **7-Zip not found:** browse to `7z.exe` in the GUI; the upstream utility also expects the standard Program Files installation.
 - **Scheduled task works interactively but not unattended:** verify the task identity, highest-privilege setting, rclone config location, and access to all local/UNC paths.
+- **`msstore` certificate or source failure during initialization:** use this corrected package. Its installer specifies `--source winget` for both dependencies, so WinGet does not search the Store source. To reproduce manually, run `winget install --id 7zip.7zip --exact --source winget` and `winget install --id Rclone.Rclone --exact --source winget`.
+- **The launcher seems to do nothing:** run `Launch-GUI.cmd` again and accept the UAC prompt. The corrected launcher opens an elevated Command Prompt, prints the PowerShell startup error if one occurs, and pauses on a nonzero exit. A missing GUI script, missing Windows PowerShell, declined elevation, and GUI startup failure now produce separate actionable messages.
 
 ## License and upstream attribution
 

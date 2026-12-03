@@ -9,11 +9,24 @@ param([string]$ConfigPath = (Join-Path $PSScriptRoot 'config.json'))
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Keep direct-launch startup failures visible even when no console remains open.
+# The .cmd launcher also preserves the console and reports the process exit code.
+trap {
+    $startupMessage = "Hyper-V Backup Cloud could not start.`r`n`r`n$($_.Exception.Message)"
+    Write-Host $startupMessage -ForegroundColor Red
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+        [Windows.Forms.MessageBox]::Show($startupMessage, 'Hyper-V Backup Cloud - Startup error', 'OK', 'Error') | Out-Null
+    }
+    catch { }
+    exit 1
+}
+
 # Hyper-V administration requires elevation. Relaunch the GUI as administrator when needed.
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = New-Object Security.Principal.WindowsPrincipal($identity)
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    $argLine = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -ConfigPath "{1}"' -f $PSCommandPath, $ConfigPath
+    $argLine = '-NoProfile -STA -ExecutionPolicy Bypass -File "{0}" -ConfigPath "{1}"' -f $PSCommandPath, $ConfigPath
     Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $argLine
     exit
 }
@@ -487,7 +500,25 @@ else {
     $sevenZipBox.Text = "$env:ProgramFiles\7-Zip\7z.exe"
     $rcloneCommand = Get-Command rclone.exe -ErrorAction SilentlyContinue
     if ($rcloneCommand) { $rcloneBox.Text = $rcloneCommand.Source }
-    else { $rcloneBox.Text = "$env:ProgramFiles\rclone\rclone.exe" }
+    else {
+        $rcloneCandidates = @(
+            $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\rclone.exe' }),
+            $(if ($env:ProgramFiles) { Join-Path $env:ProgramFiles 'WinGet\Links\rclone.exe' }),
+            $(if ($env:ProgramFiles) { Join-Path $env:ProgramFiles 'rclone\rclone.exe' })
+        ) | Where-Object { $_ }
+        $rcloneBox.Text = [string]($rcloneCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1)
+        if ([string]::IsNullOrWhiteSpace($rcloneBox.Text)) {
+            $packageRoots = @(
+                $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages' }),
+                $(if ($env:ProgramFiles) { Join-Path $env:ProgramFiles 'WinGet\Packages' })
+            ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) }
+            foreach ($packageRoot in $packageRoots) {
+                $packageExecutable = Get-ChildItem -Path (Join-Path $packageRoot 'Rclone.Rclone_*') -Filter 'rclone.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($packageExecutable) { $rcloneBox.Text = $packageExecutable.FullName; break }
+            }
+        }
+        if ([string]::IsNullOrWhiteSpace($rcloneBox.Text)) { $rcloneBox.Text = "$env:ProgramFiles\rclone\rclone.exe" }
+    }
 }
 
 $form.Add_FormClosing({
